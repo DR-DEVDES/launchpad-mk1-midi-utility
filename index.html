@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Launchpad MK1 Scrolling Marquee</title>
+    <link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <main class="app">
+	<header>
+		<div class="eyebrow">
+			<marquee>MIDI LED Utility</marquee>
+		</div>
+		<h1>Novation Launchpad MK1<br />Text, draw and animation</h1>
+		<p>
+			Send a moving pixel-text banner to the 8×8 grid of your original
+			Launchpad.
+		</p>
+	</header>
+
+	<div class="layout">
+		<section class="panel">
+			<h2>LED preview</h2>
+			<div class="pad-frame">
+				<div id="padGrid" aria-label="8 by 8 LED preview"></div>
+			</div>
+			<p class="preview-note">
+				The preview shows the real MK1 colours. The MK1 has only red and green
+				LEDs, so there is no blue.
+			</p>
+			<h2 class="mq" style="margin-top: 20px">Text preview</h2>
+			<div id="textPreview" class="text-preview mq" aria-label="Coloured text preview"></div>
+		</section>
+
+		<section class="panel">
+			<h2>Marquee controls</h2>
+			<div class="tabs" id="tabs">
+				<button type="button" class="tab active" data-mode="marquee">Marquee</button>
+				<button type="button" class="tab" data-mode="draw">Draw</button>
+			</div>
+			<div class="status">
+				<span id="statusDot" class="dot"></span><span id="statusText">Checking Web MIDI support…</span>
+			</div>
+
+			<div class="field">
+				<label for="midiOutput">MIDI output</label>
+				<select id="midiOutput">
+					<option value="">No output selected</option>
+				</select>
+			</div>
+			<div class="field mq">
+				<label for="message">Scrolling text</label>
+				<input id="message" type="text" maxlength="200" value="#1#NOVATION *1*#5#LAUNCHPAD*5*" placeholder="Type your message…" />
+			</div>
+			<div class="field mq">
+				<label>Colour tags <span style="font-weight:400;color:var(--muted)">select text, then click</span></label>
+				<div class="chips" id="chips"></div>
+				<p class="syntax">
+					<code>#1#TEXT*1*</code> colour 1–9 ·
+					<code>#R#TEXT*R*</code> rainbow ·
+					<code>#B#TEXT*B*</code> blink ·
+					<code>#W#TEXT*W*</code> wave ·
+					<code>#S#TEXT*S*</code> sparkle ·
+					<code>#P#TEXT*P*</code> pulse.
+					Tags can be nested.
+				</p>
+			</div>
+			<div class="field two mq">
+				<div>
+					<label for="direction">Direction</label>
+					<select id="direction">
+						<option value="1">Right → Left</option>
+						<option value="-1">Left → Right</option>
+					</select>
+				</div>
+				<div>
+					<label for="loop">Playback</label>
+					<select id="loop">
+						<option value="1">Loop</option>
+						<option value="0">Play once</option>
+					</select>
+				</div>
+			</div>
+			<div class="field mq">
+				<label for="fx">Background FX <span style="font-weight:400;color:var(--muted)">(runs behind the text)</span></label>
+				<select id="fx">
+					<option value="none">None</option>
+					<option value="fireworks">Fireworks</option>
+					<option value="matrix">Matrix rain</option>
+					<option value="twinkle">Twinkle</option>
+					<option value="fire">Fire</option>
+					<option value="plasma">Plasma</option>
+					<option value="ripple">Ripple</option>
+					<option value="scanner">Scanner</option>
+				</select>
+			</div>
+			<div class="dw hidden" id="drawPanel">
+				<div class="field">
+					<label>Brush <span style="font-weight:400;color:var(--muted)">right-click = erase</span></label>
+					<div class="chips" id="drawPalette"></div>
+				</div>
+				<div class="field">
+					<label>Tools</label>
+					<div class="toolrow">
+						<button type="button" class="secondary sm" id="mirrorBtn">Mirror: off</button>
+						<button type="button" class="secondary sm" id="fillBtn">Fill</button>
+						<button type="button" class="secondary sm" id="clearFrameBtn">Clear</button>
+						<button type="button" class="secondary sm" id="undoBtn">Undo</button>
+					</div>
+				</div>
+				<div class="field">
+					<label>Frames <span id="frameLabel">1 / 1</span></label>
+					<div class="toolrow">
+						<button type="button" class="secondary sm" id="prevFrameBtn" title="Previous frame">◀</button>
+						<button type="button" class="secondary sm" id="nextFrameBtn" title="Next frame">▶</button>
+						<button type="button" class="secondary sm" id="newFrameBtn">+ New</button>
+						<button type="button" class="secondary sm" id="copyFrameBtn">Copy</button>
+						<button type="button" class="secondary sm" id="delFrameBtn">Delete</button>
+					</div>
+				</div>
+				<div class="field">
+					<div class="toolrow">
+						<button type="button" class="primary sm" id="playBtn">Play animation</button>
+						<button type="button" class="secondary sm" id="exportBtn">Export</button>
+						<button type="button" class="secondary sm" id="importBtn">Import</button>
+						<input type="file" id="importFile" accept=".json,application/json" class="hidden" />
+					</div>
+					<p class="syntax">
+						Click or drag on the grid. On a connected Launchpad, pressing a pad
+						draws too (press again to erase). The speed slider sets the
+						animation speed.
+					</p>
+				</div>
+			</div>
+			<div class="field">
+				<label for="speed">Speed <span id="speedValue">120 ms</span></label>
+				<input id="speed" type="range" min="60" max="450" step="10" value="120" />
+			</div>
+			<div class="field mq">
+				<label for="color">Default LED colour <span style="font-weight:400;color:var(--muted)">(untagged text)</span></label>
+				<select id="color">
+					<option value="3,0">Red</option>
+					<option value="3,1">Orange</option>
+					<option value="3,3" selected>Amber</option>
+					<option value="1,3">Yellow-green</option>
+					<option value="0,3">Green</option>
+				</select>
+			</div>
+			<div class="field">
+				<label for="brightness">Brightness <span id="brightnessValue">100%</span></label>
+				<input id="brightness" type="range" min="20" max="100" step="5" value="100" />
+			</div>
+			<div class="buttons">
+				<button class="primary" id="connectBtn">Connect MIDI</button>
+				<button class="primary mq" id="startBtn" disabled>Start marquee</button>
+				<button class="secondary mq" id="previewBtn">Preview (no MIDI)</button>
+				<button class="secondary mq" id="stopBtn" disabled>Stop</button>
+				<button class="secondary mq" id="clearBtn">Clear LEDs</button>
+			</div>
+			<p class="hint">
+				Empty text + FX = pure effect show. With text, the FX is dimmed so the
+				letters stay readable. Use Chrome or Edge on HTTPS or localhost. Allow MIDI access when
+				prompted. Close other apps that may use the device.
+			</p>
+		</section>
+	</div>
+	<footer>
+		Standalone HTML · No frameworks · MIDI access stays in your browser
+	</footer>
+</main>
+    <script  src="./script.js"></script>
+
+  </body>
+  
+</html>
